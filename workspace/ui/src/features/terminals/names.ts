@@ -7,6 +7,8 @@ import { keyOf, readKept } from './icons';
 const KEY = 'codebaer.term.names';
 /** Enough of the recent work to tell a new task from a follow-up to the current one. */
 export const KEEP = 4;
+/** `CLEAR` in agent.rs. */
+export const CLEAR = '/clear';
 
 /** `pid` tells a session from one that a new host gave the same id. A webview reload starts these again, while the
  *  name itself is kept. */

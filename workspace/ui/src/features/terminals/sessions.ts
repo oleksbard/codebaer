@@ -5,7 +5,7 @@ import type { Info, ServerMsg, SpawnKind } from '#ipc/terminal';
 import { promptDialog, toast } from '#kernel/dialogs';
 import { notify, S } from '#kernel/store';
 import { forgetIcon, restoreIcons, watchLong } from './icons';
-import { forgetName, nameFrom, restoreNames } from './names';
+import { CLEAR, forgetName, nameFrom, restoreNames } from './names';
 import { inSavedOrder } from './order';
 import { isTask, terminalsOf, wantsYou } from './status';
 import * as term from './xterm';
@@ -82,7 +82,8 @@ export function onTermEvent(m: ServerMsg): void {
         break;
       }
       case 'Prompt':
-        void nameFrom(m.id, m.text);
+        if (m.text === CLEAR) forgetName(m.id);
+        else void nameFrom(m.id, m.text);
         break;
       case 'Cwd':
         S.terminals = S.terminals.map((t) => (t.id === m.id ? { ...t, cwd: m.cwd } : t));

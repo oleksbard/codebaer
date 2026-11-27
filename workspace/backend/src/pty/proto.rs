@@ -99,7 +99,8 @@ pub enum ServerMsg {
     Exit { id: u32, code: Option<i32> },
     Bell { id: u32 },
     Agent { id: u32, agent: Agent },
-    /// The head of a prompt submitted to claude, from its UserPromptSubmit hook.
+    /// The head of a prompt submitted to claude, from its UserPromptSubmit hook, or `/clear` from the SessionStart
+    /// that a clear reports.
     Prompt { id: u32, text: String },
     /// Sent only when the folder differs from the last one reported, `Info::cwd` included.
     Cwd { id: u32, cwd: String },

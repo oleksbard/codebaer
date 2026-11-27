@@ -13,7 +13,7 @@ vi.mock('#ipc/log', async () => {
 const { git } = await import('#ipc/git');
 const { logError } = await import('#ipc/log');
 const { S } = await import('#kernel/store');
-const { KEEP, forgetName, nameFrom, restoreNames } = await import('./names');
+const { CLEAR, KEEP, forgetName, nameFrom, restoreNames } = await import('./names');
 const { onTermEvent } = await import('./sessions');
 
 const claude = (id: number, pid = 100 + id): Info =>
@@ -97,4 +97,24 @@ it('drops the answer for a session that closed while its ask ran', async () => {
   answer('Login bug');
   await asking;
   expect(S.termNames.has(2)).toBe(false);
+});
+
+it('gives a cleared session its label back, drops an answer on its way, and starts the prompts again', async () => {
+  ask.mockResolvedValueOnce('login bug');
+  await nameFrom(1, 'Fix the login bug');
+  expect(S.termNames.get(1)).toBe('login bug');
+  let answer: (name: string | null) => void = () => {};
+  ask.mockImplementationOnce(() => new Promise((r) => { answer = r; })).mockResolvedValueOnce(null);
+  const asking = nameFrom(1, 'Now add a test');
+  onTermEvent({ t: 'Prompt', id: 1, text: CLEAR });
+  expect(S.termNames.has(1)).toBe(false);
+  answer('login test');
+  await asking;
+  expect(S.termNames.has(1)).toBe(false);
+  expect(ask).toHaveBeenCalledTimes(2);
+
+  restoreNames([claude(1), claude(2)]);
+  expect(S.termNames.has(1)).toBe(false);
+  await nameFrom(1, 'Add a dark mode');
+  expect(ask).toHaveBeenLastCalledWith(['Add a dark mode'], null);
 });

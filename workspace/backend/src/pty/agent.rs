@@ -18,6 +18,11 @@ const SESSION_ENV: &str = "CODEBAER_SESSION";
 const MAX_DETAIL: usize = 200;
 /// Enough of a prompt to tell what task it is about; the rest stays in the hook process.
 const MAX_PROMPT: usize = 1000;
+/// The prompt for a `/clear`, which claude reports only as the SessionStart of a new conversation.
+/// The hook process sets it, not the host, because any host that has `Prompt` passes it on to the app,
+/// with no `PROTO` bump. An app from before this takes it as a prompt to name the session from, and
+/// `SESSION_SYSTEM` in ai.rs makes the AI unsure of a slash command.
+const CLEAR: &str = "/clear";
 /// More would be parallel calls the label cannot name anyway.
 const MAX_CALLS: usize = 16;
 const MAX_LINE: u64 = 64 * 1024;
@@ -192,7 +197,7 @@ pub struct Hook {
     /// The event came from a subagent.
     #[serde(default)]
     pub sub: bool,
-    /// The head of the prompt a UserPromptSubmit carries, which the app names the session from.
+    /// The head of the prompt a UserPromptSubmit carries, which the app names the session from, or `CLEAR`.
     #[serde(default)]
     pub prompt: String,
     #[serde(default)]
@@ -344,9 +349,14 @@ pub fn parse(payload: &[u8], session: u32, token: &str) -> Option<Hook> {
     let s = |k: &str| v.get(k).and_then(Value::as_str).unwrap_or_default().to_string();
     let tool = s("tool_name");
     let event = s("hook_event_name");
+    let prompt = match event.as_str() {
+        "UserPromptSubmit" => clip(&s("prompt"), MAX_PROMPT),
+        "SessionStart" if s("source") == "clear" => CLEAR.to_string(),
+        _ => String::new(),
+    };
     Some(Hook {
         session,
-        prompt: if event == "UserPromptSubmit" { clip(&s("prompt"), MAX_PROMPT) } else { String::new() },
+        prompt,
         event,
         detail: v.get("tool_input").map(|i| detail_of(&tool, i)).unwrap_or_default(),
         tool,
@@ -638,6 +648,21 @@ mod tests {
         assert_eq!(h.prompt.chars().count(), MAX_PROMPT + 1);
         let stop = br#"{"hook_event_name":"Stop","prompt":"not a prompt"}"#;
         assert_eq!(parse(stop, 7, "t").unwrap().prompt, "");
+    }
+
+    #[test]
+    fn a_clear_is_reported_as_the_clear_prompt_and_no_other_session_start_is() {
+        let start = |source: &str| {
+            let p = format!(r#"{{"hook_event_name":"SessionStart","source":"{source}"}}"#);
+            parse(p.as_bytes(), 7, "t").unwrap().prompt
+        };
+        assert_eq!(start("clear"), CLEAR);
+        for source in ["startup", "resume", "compact", ""] {
+            assert_eq!(start(source), "", "{source}");
+        }
+        let mut a = Agent::new(0);
+        let h = parse(br#"{"hook_event_name":"SessionStart","source":"clear"}"#, 7, "t").unwrap();
+        assert!(!reduce(&mut a, &h, 1), "a clear starts no turn");
     }
 
     #[test]
