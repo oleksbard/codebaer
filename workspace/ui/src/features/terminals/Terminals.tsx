@@ -19,7 +19,7 @@ import { Tip } from '#ui/Tip';
 import { ensureTermIcons, iconFor } from './icons';
 import { Away, OutsideBadge } from './OutsideBadge';
 import { reorderTerminals } from './order';
-import { closeTerminal, killTerminal, newTerminal, selectTerminal } from './sessions';
+import { closeTerminal, newTerminal, selectTerminal } from './sessions';
 import {
   agentNamed, agentOf, agentState, agentStatus, awayLabel, elapsed, homeFrom, isExited, shortCwd, statusLabel,
   termLabels, terminalsOf, type Agent, type AgentTone,
@@ -237,13 +237,8 @@ export function TerminalRail({ indicatorId }: { indicatorId?: string }) {
             return (
               <ContextMenu
                 key={s.id}
-                items={isExited(s)
-                  ? [{ label: 'Close', onSelect: () => void closeTerminal(s.id) }]
-                  : [
-                    { label: 'Kill', onSelect: () => void killTerminal(s.id) },
-                    // the host's Close kills a live session before dropping it
-                    { label: 'Kill & Close', onSelect: () => void closeTerminal(s.id) },
-                  ]}
+                // the host's Close kills a live session before dropping it
+                items={[{ label: 'Close', onSelect: () => void closeTerminal(s.id) }]}
               >
                 <Tip side="right" align="start"
                   label={<TermTip session={s} name={name} home={home} away={away} wants={wants} />}>

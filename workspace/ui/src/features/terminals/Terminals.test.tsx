@@ -64,18 +64,15 @@ const menu = async (id: number): Promise<HTMLElement[]> => {
   return [...document.querySelectorAll<HTMLElement>('.menu-item')];
 };
 
-it.each([
-  ['Kill', killTerminal, closeTerminal],
-  ['Kill & Close', closeTerminal, killTerminal],
-])('offers Kill and Kill & Close on a live session, and %s runs only its action', async (label, runs, skips) => {
+it('offers only Close on a live session, which closes it without a separate kill', async () => {
   S.terminals = [session(1, '/Users/me/projects/x')];
   flushSync(() => root.render(<TerminalRail />));
 
   const items = await menu(1);
-  expect(items.map((i) => i.textContent)).toEqual(['Kill', 'Kill & Close']);
-  items.find((i) => i.textContent === label)!.click();
-  expect(runs).toHaveBeenCalledExactlyOnceWith(1);
-  expect(skips).not.toHaveBeenCalled();
+  expect(items.map((i) => i.textContent)).toEqual(['Close']);
+  items[0]!.click();
+  expect(closeTerminal).toHaveBeenCalledExactlyOnceWith(1);
+  expect(killTerminal).not.toHaveBeenCalled();
 });
 
 it('offers only Close on an exited session', async () => {
